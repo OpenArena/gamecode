@@ -1600,6 +1600,11 @@ void BG_TouchJumpPad(playerState_t *ps, entityState_t *jumppad) {
 		return;
 	}
 
+	// leilei - prevent invalid jumppads from crashing
+	if (!jumppad->origin2[0] && !jumppad->origin2[1] && !jumppad->origin2[2]) {
+		return;
+	}
+
 	// if we didn't hit this same jumppad the previous frame
 	// then don't play the event sound again if we are in a fat trigger
 	if (ps->jumppad_ent != jumppad->number) {

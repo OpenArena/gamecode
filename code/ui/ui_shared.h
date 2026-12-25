@@ -484,7 +484,7 @@ typedef struct {
 	qhandle_t gradientImage;
 	qhandle_t cursor;
 	float FPS;
-
+	int mouseTime;
 } displayContextDef_t;
 
 const char *String_Alloc(const char *p);

@@ -5001,6 +5001,16 @@ void Menu_HandleMouseMove(menuDef_t *menu, float x, float y) {
 		return;
 	}
 
+	// leilei - try to prevent an overflow here by checking mouse inputs at a fixed rate
+	if (DC->realTime > DC->mouseTime)
+	{
+		DC->mouseTime = DC->realTime + 1;
+	}
+	else
+	{
+	return;	// don't run through!
+	}
+
 	// Changed RD
 	if (DC->getCVarValue("ui_transitionkey")) {
 		for (i = 0; i < menu->itemCount; i++) {

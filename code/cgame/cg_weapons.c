@@ -954,6 +954,8 @@ void CG_RegisterWeapon( int weaponNum )
 		weaponInfo->trailRadius = 64;
 		MAKERGB( weaponInfo->missileDlightColor, 1, 0.75f, 0 );
 		cgs.media.grappleShader = trap_R_RegisterShader( "grappleRope");
+		weaponInfo->firingSound = trap_S_RegisterSound( "sound/weapons/grapple/grappull.wav", qfalse );
+		weaponInfo->loopFireSound = qfalse;
 		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/weapons/grapple/grapfire.wav", qfalse );
 		weaponInfo->missileSound = trap_S_RegisterSound( "sound/weapons/grapple/grappull.wav", qfalse );
 		//cgs.media.lightningShader = trap_R_RegisterShader( "lightningBoltNew");
@@ -1038,7 +1040,7 @@ void CG_RegisterWeapon( int weaponNum )
 	case WP_NAILGUN:
 		weaponInfo->ejectBrassFunc = CG_NailgunEjectBrass;
 		weaponInfo->missileTrailFunc = CG_NailTrail;
-//		weaponInfo->missileSound = trap_S_RegisterSound( "sound/weapons/nailgun/wnalflit.wav", qfalse );
+		weaponInfo->missileSound = trap_S_RegisterSound( "sound/weapons/nailgun/wnalflit.wav", qfalse );
 		weaponInfo->trailRadius = 16;
 		weaponInfo->wiTrailTime = 250;
 		weaponInfo->missileModel = trap_R_RegisterModel( "models/weaphits/nail.md3" );
@@ -1595,7 +1597,7 @@ static void CG_AddWeaponWithPowerups( refEntity_t *gun, int powerups )
 static void MuzzleFlashStyleQ1(refEntity_t *parent, playerState_t *ps, centity_t *cent, weapon_t weaponNum, centity_t *nonPredictedCent, refEntity_t	*gun, weaponInfo_t *weapon) {
 	vec3_t		angles;
 	refEntity_t	flash;
-	if ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK )
+	if ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET )
 			&& ( nonPredictedCent->currentState.eFlags & EF_FIRING ) ) {
 		// continuous flash
 	}
@@ -3461,6 +3463,13 @@ void CG_FireWeapon( centity_t *cent )
 		}
 	}
 
+	// leilei - also the grapple hook. one pressured pop please
+	if ( ent->weapon == WP_GRAPPLING_HOOK ) {
+		if ( cent->pe.lightningFiring ) {
+			return;
+		}
+	}
+
 	// play quad sound if needed
 	if ( cent->currentState.powerups & ( 1 << PW_QUAD ) ) {
 		trap_S_StartSound (NULL, cent->currentState.number, CHAN_ITEM, cgs.media.quadSound );
@@ -3603,26 +3612,9 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	isSprite = qfalse;
 	duration = 600;
 
+	// leilei gross hack workaround
 	switch ( weapon ) {
 	default:
-//#ifdef MISSIONPACK
-	case WP_NAILGUN:
-		if( soundType == IMPACTSOUND_FLESH ) {
-			sfx = cgs.media.sfx_nghitflesh;
-		}
-		else if( soundType == IMPACTSOUND_METAL ) {
-			sfx = cgs.media.sfx_nghitmetal;
-		}
-		else {
-			sfx = cgs.media.sfx_nghit;
-		}
-		mark = cgs.media.holeMarkShader;
-		radius = 12;
-		if (cg_leiEnhancement.integer) {
-			trap_R_LFX_ParticleEffect(10, origin, dir); // that was easy.
-		}
-		break;
-//#endif
 	case WP_LIGHTNING:
 		// no explosion at LG impact, it is added with the beam
 		r = rand() & 3;
@@ -3637,8 +3629,23 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		}
 		mark = cgs.media.holeMarkShader;
 		radius = 12;
+		if (cg_leiEnhancement.integer) {
+			trap_R_LFX_ParticleEffect(10, origin, dir); 
+		}
 		break;
-//#ifdef MISSIONPACK
+	case WP_NAILGUN:
+		if( soundType == IMPACTSOUND_FLESH ) {
+			sfx = cgs.media.sfx_nghitflesh;
+		}
+		else if( soundType == IMPACTSOUND_METAL ) {
+			sfx = cgs.media.sfx_nghitmetal;
+		}
+		else {
+			sfx = cgs.media.sfx_nghit;
+		}
+		mark = cgs.media.holeMarkShader;
+		radius = 12;
+		break;
 	case WP_PROX_LAUNCHER:
 		mod = cgs.media.dishFlashModel;
 		shader = cgs.media.grenadeExplosionShader;
@@ -3651,10 +3658,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 			duration = 10;
 			trap_R_LFX_ParticleEffect(11, origin, dir); // that was easy.
 		}
-		// LEILEI END enhancement
-
 		break;
-//#endif
 	case WP_GRENADE_LAUNCHER:
 		mod = cgs.media.dishFlashModel;
 		shader = cgs.media.grenadeExplosionShader;
@@ -3791,6 +3795,20 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 			duration = 10;
 			trap_R_LFX_ParticleEffect(2, origin, dir); // that was easy.
 		}
+		break;
+
+	case WP_GRAPPLING_HOOK:	// not working for some reason
+		if( soundType == IMPACTSOUND_FLESH ) {
+			sfx = cgs.media.sfx_nghitflesh;
+		}
+		else if( soundType == IMPACTSOUND_METAL ) {
+			sfx = cgs.media.sfx_nghitmetal;
+		}
+		else {
+			sfx = cgs.media.sfx_nghit;
+		}
+		mark = cgs.media.holeMarkShader;
+		radius = 82;
 		break;
 	}
 
